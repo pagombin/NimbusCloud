@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+apps/api/data/store.json
+apps/api/data/store.test.json
+apps/web/.vite/
+apps/web/dist/
+apps/api/dist/
+packages/shared/dist/

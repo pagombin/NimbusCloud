@@ -1,0 +1,550 @@
+openapi: 3.0.3
+info:
+  title: NimbusDB Control Plane API
+  version: 0.1.0
+  description: |
+    Stubbed but realistic REST API for NimbusDB control plane workflows.
+servers:
+  - url: http://localhost:4000
+paths:
+  /orgs:
+    get:
+      summary: List organizations
+      responses:
+        "200":
+          description: Organizations available to current actor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListOrgsResponse"
+  /orgs/{orgId}/projects:
+    get:
+      summary: List projects in an organization
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Projects for org
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListProjectsResponse"
+  /projects:
+    post:
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectInput"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    $ref: "#/components/schemas/Project"
+  /projects/{projectId}/clusters:
+    get:
+      summary: List clusters for a project
+      parameters:
+        - in: path
+          name: projectId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cluster list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListClustersResponse"
+    post:
+      summary: Create a cluster in provisioning state
+      parameters:
+        - in: path
+          name: projectId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClusterInput"
+      responses:
+        "201":
+          description: Cluster accepted for provisioning
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClusterWithDerivedState"
+  /clusters/{clusterId}:
+    get:
+      summary: Get one cluster
+      parameters:
+        - in: path
+          name: clusterId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cluster details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClusterWithDerivedState"
+    patch:
+      summary: Update mutable cluster fields
+      parameters:
+        - in: path
+          name: clusterId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClusterInput"
+      responses:
+        "200":
+          description: Updated cluster
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClusterWithDerivedState"
+  /clusters/{clusterId}/provisioning:
+    get:
+      summary: Get provisioning timeline state
+      parameters:
+        - in: path
+          name: clusterId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Provisioning state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClusterProvisioningState"
+  /clusters/{clusterId}/operations:
+    get:
+      summary: List operations for cluster
+      parameters:
+        - in: path
+          name: clusterId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operations list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListOperationsResponse"
+    post:
+      summary: Queue a cluster operation
+      parameters:
+        - in: path
+          name: clusterId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOperationInput"
+      responses:
+        "201":
+          description: Operation queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  operation:
+                    $ref: "#/components/schemas/Operation"
+  /audit-logs:
+    get:
+      summary: List audit logs
+      parameters:
+        - in: query
+          name: orgId
+          schema:
+            type: string
+        - in: query
+          name: projectId
+          schema:
+            type: string
+        - in: query
+          name: clusterId
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListAuditLogsResponse"
+components:
+  schemas:
+    Org:
+      type: object
+      required: [id, name, planTier, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        planTier:
+          type: string
+          enum: [free, team, enterprise]
+        createdAt:
+          type: string
+          format: date-time
+    Project:
+      type: object
+      required: [id, orgId, name, environment, createdAt]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        name:
+          type: string
+        environment:
+          type: string
+          enum: [dev, staging, prod]
+        createdAt:
+          type: string
+          format: date-time
+    Cluster:
+      type: object
+      required:
+        - id
+        - projectId
+        - name
+        - engine
+        - provider
+        - regions
+        - sizeTier
+        - intent
+        - accessMode
+        - ipAllowlist
+        - status
+        - maintenanceWindow
+        - tlsEnforced
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        name:
+          type: string
+        engine:
+          type: string
+          enum: [mongodb, postgres, mysql]
+        provider:
+          type: string
+          enum: [aws, azure, gcp]
+        regions:
+          type: array
+          items:
+            type: string
+        sizeTier:
+          type: string
+          enum: [small, medium, large]
+        intent:
+          type: string
+          enum:
+            - fastest_writes
+            - high_availability
+            - disaster_recovery
+            - global_reads
+            - lowest_cost
+        accessMode:
+          type: string
+          enum: [private_only, public_guarded]
+        ipAllowlist:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [DRAFT, PROVISIONING, READY, DEGRADED, ERROR, DELETING]
+        maintenanceWindow:
+          type: string
+        tlsEnforced:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ClusterDerivedState:
+      type: object
+      required:
+        - primaryRegion
+        - isMultiRegion
+        - writeBehavior
+        - readBehavior
+        - quorumModel
+        - rpo
+        - rto
+        - latencyHint
+        - warnings
+      properties:
+        primaryRegion:
+          type: string
+        isMultiRegion:
+          type: boolean
+        writeBehavior:
+          type: string
+        readBehavior:
+          type: string
+        quorumModel:
+          type: string
+        rpo:
+          type: string
+        rto:
+          type: string
+        latencyHint:
+          type: string
+        warnings:
+          type: array
+          items:
+            type: string
+    ClusterWithDerivedState:
+      type: object
+      required: [cluster, derivedState]
+      properties:
+        cluster:
+          $ref: "#/components/schemas/Cluster"
+        derivedState:
+          $ref: "#/components/schemas/ClusterDerivedState"
+    Operation:
+      type: object
+      required:
+        - id
+        - clusterId
+        - type
+        - requestedBy
+        - requestedAt
+        - status
+        - impactSummary
+        - auditTrail
+      properties:
+        id:
+          type: string
+        clusterId:
+          type: string
+        type:
+          type: string
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED]
+        impactSummary:
+          type: string
+        auditTrail:
+          type: array
+          items:
+            type: object
+            properties:
+              timestamp:
+                type: string
+                format: date-time
+              actor:
+                type: string
+              message:
+                type: string
+    ClusterProvisioningState:
+      type: object
+      required: [clusterId, clusterStatus, steps, updatedAt]
+      properties:
+        clusterId:
+          type: string
+        clusterStatus:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        steps:
+          type: array
+          items:
+            type: object
+    AuditLog:
+      type: object
+      required: [id, orgId, projectId, actor, action, timestamp, metadata]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        projectId:
+          type: string
+        clusterId:
+          type: string
+        actor:
+          type: string
+        action:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+    CreateProjectInput:
+      type: object
+      required: [orgId, name, environment]
+      properties:
+        orgId:
+          type: string
+        name:
+          type: string
+        environment:
+          type: string
+          enum: [dev, staging, prod]
+    CreateClusterInput:
+      type: object
+      required: [name, engine, provider, regions, sizeTier, intent, accessMode, ipAllowlist]
+      properties:
+        name:
+          type: string
+        engine:
+          type: string
+          enum: [mongodb, postgres, mysql]
+        provider:
+          type: string
+          enum: [aws, azure, gcp]
+        regions:
+          type: array
+          items:
+            type: string
+        sizeTier:
+          type: string
+          enum: [small, medium, large]
+        intent:
+          type: string
+          enum:
+            - fastest_writes
+            - high_availability
+            - disaster_recovery
+            - global_reads
+            - lowest_cost
+        accessMode:
+          type: string
+          enum: [private_only, public_guarded]
+        ipAllowlist:
+          type: array
+          items:
+            type: string
+        dangerouslyAllowAnyIpv4:
+          type: boolean
+        confirmationText:
+          type: string
+    UpdateClusterInput:
+      type: object
+      properties:
+        name:
+          type: string
+        sizeTier:
+          type: string
+          enum: [small, medium, large]
+        accessMode:
+          type: string
+          enum: [private_only, public_guarded]
+        ipAllowlist:
+          type: array
+          items:
+            type: string
+        maintenanceWindow:
+          type: string
+        dangerouslyAllowAnyIpv4:
+          type: boolean
+        confirmationText:
+          type: string
+    CreateOperationInput:
+      type: object
+      required: [type, requestedBy]
+      properties:
+        type:
+          type: string
+          enum:
+            - rolling_restart
+            - stepdown_primary
+            - resize_cluster
+            - add_region
+            - add_read_replica
+            - simulate_failover
+            - rotate_credentials
+            - update_ip_allowlist
+            - restore_backup
+            - delete_cluster
+        requestedBy:
+          type: string
+        impactSummary:
+          type: string
+    ListOrgsResponse:
+      type: object
+      properties:
+        orgs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Org"
+    ListProjectsResponse:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+    ListClustersResponse:
+      type: object
+      properties:
+        clusters:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cluster"
+    ListOperationsResponse:
+      type: object
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Operation"
+    ListAuditLogsResponse:
+      type: object
+      properties:
+        auditLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
