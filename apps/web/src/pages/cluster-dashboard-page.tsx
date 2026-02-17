@@ -177,24 +177,23 @@ export function ClusterDashboardPage() {
     refetchInterval: 5000
   });
 
-  useEffect(() => {
-    if (!clusterQuery.data) {
-      return;
-    }
-    setSecurityAllowlistDraft(clusterQuery.data.cluster.ipAllowlist);
-    setRenameDraft(clusterQuery.data.cluster.name);
-    setMaintenanceWindowDraft(clusterQuery.data.cluster.maintenanceWindow);
-  }, [
-    clusterQuery.data?.cluster.ipAllowlist,
-    clusterQuery.data?.cluster.maintenanceWindow,
-    clusterQuery.data?.cluster.name
-  ]);
+  const cluster = clusterQuery.data?.cluster;
+  const derived = clusterQuery.data?.derivedState;
 
   useEffect(() => {
-    if (clusterQuery.data?.cluster.status === "PROVISIONING" && clusterId) {
+    if (!cluster) {
+      return;
+    }
+    setSecurityAllowlistDraft(cluster.ipAllowlist);
+    setRenameDraft(cluster.name);
+    setMaintenanceWindowDraft(cluster.maintenanceWindow);
+  }, [cluster]);
+
+  useEffect(() => {
+    if (cluster?.status === "PROVISIONING" && clusterId) {
       navigate(`/clusters/${clusterId}/provisioning`);
     }
-  }, [clusterId, clusterQuery.data?.cluster.status, navigate]);
+  }, [cluster?.status, clusterId, navigate]);
 
   const submitOperationMutation = useMutation({
     mutationFn: async (input: CreateOperationInput) => createOperation(clusterId as string, input),
@@ -215,8 +214,6 @@ export function ClusterDashboardPage() {
     }
   });
 
-  const cluster = clusterQuery.data?.cluster;
-  const derived = clusterQuery.data?.derivedState;
   const metrics = useMemo(() => {
     if (!cluster) {
       return null;

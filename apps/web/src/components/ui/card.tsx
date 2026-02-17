@@ -2,13 +2,13 @@ import type { HTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {}
+type CardProps = HTMLAttributes<HTMLDivElement>;
 
 export function Card({ className, ...props }: CardProps) {
   return <div className={cn("rounded-lg border border-border bg-secondary/40", className)} {...props} />;
 }
 
-interface CardSectionProps extends HTMLAttributes<HTMLDivElement> {}
+type CardSectionProps = HTMLAttributes<HTMLDivElement>;
 
 export function CardHeader({ className, ...props }: CardSectionProps) {
   return <div className={cn("border-b border-border px-5 py-4", className)} {...props} />;

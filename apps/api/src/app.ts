@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
 import {
+  ClusterProvisioningStateSchema,
   ClusterSchema,
   ClusterWithDerivedStateSchema,
   CreateClusterInputSchema,
@@ -84,7 +85,7 @@ function defaultOperationImpact(type: OperationType): string {
 
 function buildTerminalProvisioningState(clusterId: string, clusterStatus: "READY" | "ERROR") {
   const now = currentIsoTimestamp();
-  return {
+  return ClusterProvisioningStateSchema.parse({
     clusterId,
     clusterStatus,
     steps: ProvisioningStepCatalog.map((step) => ({
@@ -101,7 +102,7 @@ function buildTerminalProvisioningState(clusterId: string, clusterStatus: "READY
           : undefined
     })),
     updatedAt: now
-  };
+  });
 }
 
 function addAuditFromCluster(

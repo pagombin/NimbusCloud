@@ -110,11 +110,15 @@ export function ClusterBuilderPage() {
   const [newAllowlistEntry, setNewAllowlistEntry] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const regions = state.enableSecondaryRegion
-    ? [state.primaryRegion, state.secondaryRegion].filter(
-        (value, index, all) => value.length > 0 && all.indexOf(value) === index
-      )
-    : [state.primaryRegion];
+  const regions = useMemo(
+    () =>
+      state.enableSecondaryRegion
+        ? [state.primaryRegion, state.secondaryRegion].filter(
+            (value, index, all) => value.length > 0 && all.indexOf(value) === index
+          )
+        : [state.primaryRegion],
+    [state.enableSecondaryRegion, state.primaryRegion, state.secondaryRegion]
+  );
   const profile = sizeProfile(state.sizeTier);
   const estimatedMonthlyCost = profile.baseMonthlyUsd * regions.length;
   const includesGlobalAllowlist = state.ipAllowlist.includes("0.0.0.0/0");
@@ -138,7 +142,17 @@ export function ClusterBuilderPage() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       }),
-    [regions, selectedProjectId, state]
+    [
+      regions,
+      selectedProjectId,
+      state.accessMode,
+      state.engine,
+      state.intent,
+      state.ipAllowlist,
+      state.name,
+      state.provider,
+      state.sizeTier
+    ]
   );
 
   const createClusterMutation = useMutation({

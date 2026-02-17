@@ -148,13 +148,3 @@ export function useOrgProjectContext(): OrgProjectContextValue {
   }
   return context;
 }
-
-export function environmentBadgeColor(environment: Project["environment"]): string {
-  if (environment === "prod") {
-    return "bg-red-500/15 text-red-200 border border-red-500/35";
-  }
-  if (environment === "staging") {
-    return "bg-yellow-500/15 text-yellow-200 border border-yellow-500/30";
-  }
-  return "bg-sky-500/15 text-sky-200 border border-sky-500/35";
-}
